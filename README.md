@@ -22,20 +22,26 @@ Stripe Connect marketplace checkout is implemented as a test-mode scaffold. Sell
 
 This is an early MVP scaffold, not a production-ready brokerage. Before collecting real leads, add Cloudflare Turnstile or equivalent anti-abuse protection, request rate limiting, admin review UI, verified business onboarding, terms/privacy/consent flows, data deletion/export, audit logging, backups and security review. Matching is a keyword/price heuristic, not an AI guarantee or verified lowest-market-price claim. Confirm product equivalence, stock, freight, taxes, delivery and supplier credentials directly.
 
-## Deploy the shared API on Cloudflare (free tier subject to Cloudflare limits)
+## Deploy the shared API on Cloudflare
 
-1. Create a Cloudflare account and open Workers & Pages.
-2. Create a D1 database named `klubmoney-deallink`.
-3. In D1, open the database console and execute the contents of `backend/schema.sql`.
-4. Execute `backend/migrations/0002_stripe_connect_marketplace.sql` once after the base schema. Do not run the migration twice.
-5. Create a Worker named `klubmoney-deallink-api` and deploy the contents of `backend/worker.js`.
-6. Add a D1 binding named `DB` pointing to the database you created.
-7. Add Worker secrets: `ADMIN_TOKEN` (random and private), `STRIPE_SECRET_KEY` (Stripe test secret beginning `sk_test_`), and `STRIPE_WEBHOOK_SECRET` (test webhook signing secret beginning `whsec_`). Never put these in GitHub or the browser.
-8. Set Worker variables: `SITE_URL` to the exact published site origin, `ALLOWED_ORIGIN` to that same origin, and `LIVE_PAYMENTS_ENABLED` to `false`. The Worker intentionally refuses live secret keys and keeps live payments disabled.
-9. In Stripe test mode, create a webhook endpoint at `https://YOUR-WORKER-URL/api/stripe/webhook` and subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `charge.refunded`, and `charge.dispute.created`. Save its test signing secret as `STRIPE_WEBHOOK_SECRET` in Cloudflare.
-10. Test `GET https://YOUR-WORKER-URL/api/health`.
-11. In `index.html`, set `API_BASE` to your Worker origin, without a trailing slash, and commit the change.
-12. Publish the front end with GitHub Pages: repository Settings → Pages → Build and deployment → GitHub Actions.
+A deployment workflow is included at **Actions → Deploy DealLink API to Cloudflare → Run workflow**. It applies the versioned D1 migrations, stores the private admin token as a Worker secret, deploys the Worker, updates the storefront API URL, and verifies the health endpoint. It keeps live payments disabled.
+
+One-time Cloudflare setup:
+
+1. Create or sign in to a Cloudflare account.
+2. Create a D1 database named `klubmoney-deallink` and copy its database ID.
+3. Create a Cloudflare API token scoped to the account with **Workers Scripts: Edit** and **D1: Edit** permissions.
+4. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `CLOUDFLARE_API_TOKEN`
+   - `CLOUDFLARE_ACCOUNT_ID`
+   - `CLOUDFLARE_D1_DATABASE_ID`
+   - `DEALLINK_ADMIN_TOKEN` (generate a private random value of at least 32 characters; never paste it into chat or commit it)
+5. Optional, for Stripe test-mode seller onboarding and checkout only, add `STRIPE_TEST_SECRET_KEY` (must begin with `sk_test_`) and `STRIPE_TEST_WEBHOOK_SECRET` (must begin with `whsec_`). Do not add live keys.
+6. Run the Cloudflare deployment workflow from the Actions tab. It will set the storefront API URL automatically after deployment.
+
+The Pages workflow also exists, but GitHub's Actions integration cannot create the Pages site in this repository. One-time owner action: **Settings → Pages → Build and deployment → Source: GitHub Actions → Save**. After that, pushes deploy the storefront automatically.
+
+Cloudflare free-plan limits apply. A free software license does not guarantee free hosting or payment processing.
 
 ## Admin review API
 
