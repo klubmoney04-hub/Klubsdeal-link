@@ -1,28 +1,49 @@
 # KlubMoney DealLink
 
-A mobile-friendly, free-first prototype for connecting business buyers with suppliers.
+Bulk buyer/supplier marketplace prototype. The front end lets suppliers list bulk inventory, buyers post purchasing needs, and the matching logic ranks possible offers using product keyword overlap, available quantity, unit price and estimated freight per unit.
 
-## Current prototype
-- Responsive marketplace landing page.
-- Buyer request and supplier offer forms.
-- Search and listing filters.
-- 15% / 85% illustrative commission estimator.
-- Sample listings to demonstrate the flow.
-- Browser-local demo storage using localStorage.
+## What is in this repository
 
-## Important limitations
-This first version is a front-end prototype. Submissions are saved only in the browser/device that created them. They are not sent to a shared database and cannot be seen by other visitors. Contact emails are not displayed on public listing cards. No accounts, identity verification, messaging, payments, commission collection, or automated scraping are enabled. Do not enter confidential or sensitive business information.
+- `index.html`: responsive marketplace, buyer request form, supplier bulk listing form, search/filter, indicative matching, and 15% / 85% commission calculator.
+- `backend/worker.js`: Cloudflare Worker API for submitting listings, public approved listings, supplier matching, and secret-protected review endpoints.
+- `backend/schema.sql`: Cloudflare D1 database schema.
+- `wrangler.toml`: Cloudflare Worker deployment configuration template.
 
-The 15% platform / 85% supplier split is a proposed commercial model, not an automatic charge. Before any live deal, the platform role, fee basis, timing, refunds, taxes, dispute handling, and supplier agreement must be clearly disclosed and accepted in writing. Obtain legal review for the operating jurisdictions and business model.
+## Current state and important limits
 
-## Free static deployment (GitHub Pages)
-1. Open the repository Settings.
-2. Open Pages.
-3. Under Build and deployment, choose Deploy from a branch.
-4. Select the `main` branch and `/(root)`, then Save.
-5. Wait for GitHub Pages to publish. The Pages URL will appear in Settings > Pages.
+The website front end is committed to GitHub. Until the Cloudflare backend is deployed and configured in `index.html` (`API_BASE`), forms use browser-local demo storage and do not share submissions across devices.
 
-No custom domain or paid plan is required for the GitHub Pages URL. Deployment is not performed automatically by this repository commit.
+The API stores new submissions as `pending`. They are not public until an administrator approves them. Public listing responses never include supplier or buyer email addresses. The admin review endpoints require the `ADMIN_TOKEN` Worker secret.
 
-## Next production milestone
-Add a shared backend (for example Cloudflare Workers + D1) with server-side validation, abuse protection, admin review, verified business contacts, consent records, deletion/export flows, and access controls before collecting real business leads. Keep payments disabled until separately approved and legally reviewed.
+The 15% platform / 85% supplier split is a proposed commercial arrangement only. Define the exact fee basis, when it is earned, refunds, cancellations, taxes, disputes and who collects payment in a written agreement accepted by the relevant parties. Do not represent the fee as automatically owed or charge anyone without that agreement.
+
+No payment provider, live checkout, payout, bank connection, or commission collection is enabled. Do not paste payment secrets into this repository or browser code.
+
+This is an early MVP scaffold, not a production-ready brokerage. Before collecting real leads, add Cloudflare Turnstile or equivalent anti-abuse protection, request rate limiting, admin review UI, verified business onboarding, terms/privacy/consent flows, data deletion/export, audit logging, backups and security review. Matching is a keyword/price heuristic, not an AI guarantee or verified lowest-market-price claim. Confirm product equivalence, stock, freight, taxes, delivery and supplier credentials directly.
+
+## Deploy the shared API on Cloudflare (free tier subject to Cloudflare limits)
+
+1. Create a Cloudflare account and open Workers & Pages.
+2. Create a D1 database named `klubmoney-deallink`.
+3. In D1, open the database console and execute the contents of `backend/schema.sql`.
+4. Create a Worker named `klubmoney-deallink-api` and deploy the contents of `backend/worker.js`.
+5. Add a D1 binding named `DB` pointing to the database you created.
+6. Add a Worker secret named `ADMIN_TOKEN` with a long, unique random value. Keep it private. Do not put it in the website or GitHub.
+7. Set the Worker variable `ALLOWED_ORIGIN` to the exact published website origin (for example, your GitHub Pages origin), not `*`, for production.
+8. Test `GET https://YOUR-WORKER-URL/api/health`.
+9. In `index.html`, set `API_BASE` to your Worker origin, without a trailing slash, and commit the change.
+10. Publish the front end with GitHub Pages: repository Settings → Pages → Deploy from a branch → `main` → `/(root)` → Save.
+
+## Admin review API
+
+Use a private HTTP client such as curl. Never expose the token in the public website.
+
+- List pending submissions: `GET /api/admin/pending` with header `Authorization: Bearer YOUR_ADMIN_TOKEN`.
+- Approve: `POST /api/admin/review` with JSON `{"id":"LISTING_ID","status":"active"}`.
+- Reject: same endpoint with `{"id":"LISTING_ID","status":"rejected"}`.
+
+The API accepts buyer and supplier submissions at `POST /api/listings`. Public approved listings are available at `GET /api/listings`. Matching is available at `GET /api/matches?product=...&quantity=...&unit=...&target=...`.
+
+## Commission payments
+
+Payment links must be generated by a chosen payment provider and must clearly identify the legal payee and agreed fee. Provider fees, marketplace/connected-account rules, tax obligations and payout handling must be checked before launch. Keep live payments disabled until the provider, legal terms and account ownership are confirmed and the owner explicitly authorizes activation.
