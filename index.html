@@ -85,5 +85,6 @@ $('marketListings').addEventListener('click',async e=>{
  try{const result=await api('/api/checkout/create',{method:'POST',body:JSON.stringify({listingId:btn.dataset.buy,quantity,buyerEmail})});location.href=result.checkoutUrl}
  catch(err){alert('Checkout could not be started: '+err.message)}
 });
-\n$('value').addEventListener('input',()=>{const n=Math.max(0,Number($('value').value)||0);$('fee').textContent=money(n*.15);$('share').textContent=money(n*.85)});$('year').textContent=new Date().getFullYear();finishConnectReturn();render();
+
+$('value').addEventListener('input',()=>{const n=Math.max(0,Number($('value').value)||0);$('fee').textContent=money(n*.15);$('share').textContent=money(n*.85)});$('year').textContent=new Date().getFullYear();finishConnectReturn();render();
 </script></body></html>
