@@ -6,9 +6,9 @@ const cors = (origin) => ({
 });
 const json = (data,status=200,headers={}) => new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...headers}});
 const clean = (v,max=1200) => String(v??"").trim().slice(0,max);
-const validEmail = v => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v);
+const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const publicRow = r => ({id:r.id,kind:r.kind,company:r.company,product:r.product,quantity:r.quantity,unit:r.unit,unitPrice:r.unit_price,target:r.target_price,freight:r.freight,freightBudget:r.freight_budget,location:r.location,details:r.details,createdAt:r.created_at,checkoutReady:r.kind==="supply"&&!!r.stripe_account_id&&r.seller_status==="active"});
-const tokens = s => clean(s,160).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\\s+/).filter(x=>x.length>2);
+const tokens = s => clean(s,160).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(x=>x.length>2);
 const overlap = (a,b) => {const A=new Set(tokens(a)),B=new Set(tokens(b));if(!A.size||!B.size)return 0;let n=0;for(const x of A)if(B.has(x))n++;return n/Math.max(A.size,B.size)};
 function authorized(req,env){const h=req.headers.get("Authorization")||"";return !!env.ADMIN_TOKEN&&h==="Bearer "+env.ADMIN_TOKEN}
 function stripeReady(env){return !!env.STRIPE_SECRET_KEY&&env.STRIPE_SECRET_KEY.startsWith("sk_test_")&&env.LIVE_PAYMENTS_ENABLED!=="true"}
@@ -48,7 +48,7 @@ export default {
     const event=JSON.parse(raw),obj=event.data?.object||{};
     if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
       const orderId=obj.metadata?.deallink_order_id;
-      if(orderId)await env.DB.prepare("UPDATE orders SET status='paid',stripe_payment_intent_id=?,paid_at=? WHERE id=? AND status='pending'").bind(String(obj.payment_intent||""),new Date().toISOString(),orderId).run();
+      if(orderId&&(event.type==="checkout.session.async_payment_succeeded"||obj.payment_status==="paid"))await env.DB.prepare("UPDATE orders SET status='paid',stripe_payment_intent_id=?,paid_at=? WHERE id=? AND status='pending'").bind(String(obj.payment_intent||""),new Date().toISOString(),orderId).run();
     }else if(event.type==="checkout.session.expired"){
       const orderId=obj.metadata?.deallink_order_id;
       if(orderId)await env.DB.prepare("UPDATE orders SET status='expired' WHERE id=? AND status='pending'").bind(orderId).run();
@@ -84,11 +84,8 @@ export default {
     if(!stripeReady(env))return json({error:"Test Stripe secret is not configured. Live payments remain disabled."},503,headers);
     const sellerId=crypto.randomUUID(),termsVersion="deallink-commission-15-v1",now=new Date().toISOString();
     const acctParams=new URLSearchParams();
-    acctParams.set("country","US");acctParams.set("email",email);
+    acctParams.set("type","express");acctParams.set("country","US");acctParams.set("email",email);
     acctParams.set("business_profile[name]",company);
-    acctParams.set("controller[fees][payer]","application");
-    acctParams.set("controller[losses][payments]","application");
-    acctParams.set("controller[stripe_dashboard][type]","express");
     acctParams.set("capabilities[transfers][requested]","true");
     const acct=await stripe(env,"/v1/accounts",acctParams);
     await env.DB.prepare("INSERT INTO sellers (id,company,email,stripe_account_id,status,commission_rate,terms_version,terms_accepted_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(sellerId,company,email,acct.id,"onboarding",15,termsVersion,now,now).run();
