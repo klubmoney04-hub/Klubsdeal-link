@@ -7,9 +7,10 @@ compatibility_date = "2026-12-23"
 binding = "DB"
 database_name = "klubmoney-deallink"
 database_id = "REPLACE_WITH_YOUR_CLOUDFLARE_D1_DATABASE_ID"
+migrations_dir = "backend/migrations"
 
 [vars]
 # Replace with the exact deployed front-end origin before production.
-ALLOWED_ORIGIN = "YOUR_PUBLISHED_SITE_ORIGIN"
-SITE_URL = "YOUR_PUBLISHED_SITE_ORIGIN"
+ALLOWED_ORIGIN = "https://klubmoney04-hub.github.io"
+SITE_URL = "https://klubmoney04-hub.github.io/Klubsdeal-link"
 LIVE_PAYMENTS_ENABLED = "false"
