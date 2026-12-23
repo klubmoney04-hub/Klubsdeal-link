@@ -1,0 +1,13 @@
+{
+  "name": "klubmoney-deallink",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "KlubMoney DealLink bulk buyer and supplier marketplace",
+  "scripts": {
+    "test": "node scripts/smoke-test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
