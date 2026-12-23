@@ -1,0 +1,13 @@
+name = "klubmoney-deallink-api"
+main = "backend/worker.js"
+compatibility_date = "2026-12-23"
+
+# Create the D1 database in Cloudflare, then replace the placeholder ID below.
+[[d1_databases]]
+binding = "DB"
+database_name = "klubmoney-deallink"
+database_id = "REPLACE_WITH_YOUR_CLOUDFLARE_D1_DATABASE_ID"
+
+[vars]
+# Replace with the exact deployed front-end origin before production.
+ALLOWED_ORIGIN = "*"
