@@ -58,3 +58,16 @@ The API accepts buyer and supplier submissions at `POST /api/listings`. Public a
 - Webhooks verify Stripe signatures and update order status. Webhook endpoint: `POST /api/stripe/webhook`.
 - This scaffold is not production-ready: add inventory reservation/stock decrement, idempotency keys, tax treatment, full refund and transfer-reversal handling, dispute operations, seller verification, rate limits, privacy/terms and security review before real transactions.
 - Never enable live payments until legal/payment responsibilities are confirmed and the owner explicitly authorizes activation.
+
+
+## Local checks
+
+This repository includes a zero-dependency Node smoke test suite. With Node.js 22 or newer installed, run:
+
+    npm test
+
+The GitHub Actions workflow runs these checks on pushes and pull requests. It verifies storefront JavaScript syntax, the Worker health response, public listing privacy, product matching, buyer-request moderation, and CORS preflight behavior.
+
+## Commerce engine evaluation
+
+See [docs/ENGINE-ARCHITECTURE.md](docs/ENGINE-ARCHITECTURE.md) for the Spree Commerce 6 versus Mercur / Medusa decision. Both are useful open-source projects, but they overlap in seller, order, commission and payout ownership. DealLink must use one authoritative commerce engine for live orders; the current Cloudflare Worker is an MVP intake/matching prototype, not a deployed Spree or Mercur runtime.
