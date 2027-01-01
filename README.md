@@ -43,6 +43,13 @@ The Pages workflow also exists, but GitHub's Actions integration cannot create t
 
 Cloudflare free-plan limits apply. A free software license does not guarantee free hosting or payment processing.
 
+## Shareable deal links and owner dashboard
+
+- After the shared API is deployed, approved listings have stable public URLs using `?listing=LISTING_ID`. The marketplace card's **Copy deal link** button copies the URL for manual sharing.
+- Private owner dashboard: `/admin.html`. Enter the `ADMIN_TOKEN` Worker secret to review pending buyer/supplier leads and inspect order status and commission amounts. The token is held in page memory only and is not written to browser storage.
+- Only webhook-confirmed `paid` orders count as gross recorded commission. Pending checkout amounts are estimates, not earnings. Refunded and disputed orders require manual reconciliation.
+- The 15% application fee is only the proposed private-marketplace configuration. It is not automatically applicable to public procurement, tenders, referrals, or transactions where parties have not expressly accepted the fee terms. Stripe processing fees, refunds, disputes, taxes and payout timing affect net proceeds.
+
 ## Admin review API
 
 Use a private HTTP client such as curl. Never expose the token in the public website.
