@@ -93,12 +93,13 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import os, re
-          p = Path("index.html")
-          s = p.read_text()
-          s, count = re.subn(r"const API_BASE='[^']*';", "const API_BASE='" + os.environ["WORKER_URL"] + "';", s, count=1)
-          if count != 1:
-              raise SystemExit("Could not find the storefront API_BASE setting")
-          p.write_text(s)
+          for filename in ("index.html", "admin.html"):
+              p = Path(filename)
+              s = p.read_text()
+              s, count = re.subn(r"const API_BASE='[^']*';", "const API_BASE='" + os.environ["WORKER_URL"] + "';", s, count=1)
+              if count != 1:
+                  raise SystemExit(f"Could not find API_BASE setting in {filename}")
+              p.write_text(s)
           PY
           if git diff --quiet -- index.html; then
             echo "Storefront already points to the deployed API."
