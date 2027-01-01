@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101827">
+<title>DealLink Owner Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#09111f;--panel:#111e31;--line:#2a3d58;--ink:#f2f6ff;--muted:#a9b9d0;--gold:#f4bd50;--mint:#54d6a4;--red:#ff9c9c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}.wrap{max-width:1100px;margin:auto;padding:24px 18px}.top{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}.brand{font-size:22px;font-weight:900}.brand b{color:var(--gold)}a{color:#8bbcff}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;margin:18px 0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:230px}label,.muted,small{color:var(--muted)}input{background:#091423;color:var(--ink);border:1px solid #405775;border-radius:9px;padding:11px;font:inherit}.btn{background:var(--gold);color:#172235;border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}.btn.alt{background:#2a405c;color:var(--ink)}.btn.danger{background:#542b35;color:#ffdede}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#0c1828;border:1px solid var(--line);border-radius:12px;padding:14px}.stat strong{display:block;color:var(--mint);font-size:24px}.card{border-top:1px solid var(--line);padding:14px 0}.card:first-child{border:0}.meta{color:var(--muted);font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tag{display:inline-block;border:1px solid #405775;border-radius:20px;padding:2px 9px;font-size:11px;color:var(--mint);text-transform:uppercase}.warn{background:#2b2518;border:1px solid #745b2e;color:#f4dba1;border-radius:10px;padding:12px;font-size:13px}.error{color:var(--red)}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted)}.scroll{overflow:auto}.hidden{display:none}@media(max-width:700px){.stats{grid-template-columns:1fr}table{min-width:680px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand">KlubMoney <b>DealLink</b> Owner Desk</div><a href="./">Open marketplace ↗</a></header>
+<section class="panel">
+<h1>Private pipeline control</h1>
+<p class="muted">Review incoming leads, monitor checkout orders and track gross commission recorded by Stripe webhooks. This page does not send messages or create transactions.</p>
+<div class="row"><div class="field"><label for="token">Private admin token</label><input id="token" type="password" autocomplete="off" placeholder="Paste your ADMIN_TOKEN here"></div><button class="btn" id="load">Load pipeline</button></div>
+<p id="status" class="muted" aria-live="polite">Enter the private token to load your owner dashboard. The token stays in this page's memory and is not saved.</p>
+</section>
+<section id="dashboard" class="hidden">
+<div class="stats">
+<div class="stat"><span class="muted">Paid gross commission</span><strong id="earned">$0.00</strong><small>Paid orders only, before processing fees and adjustments</small></div>
+<div class="stat"><span class="muted">Pending checkout commission</span><strong id="pending">$0.00</strong><small>Not earned until payment is confirmed</small></div>
+<div class="stat"><span class="muted">Leads awaiting review</span><strong id="leadCount">0</strong><small>Not public until approved</small></div>
+</div>
+<section class="panel"><h2>Incoming buyer and supplier leads</h2><p class="muted">Check business identity, specifications, contact consent and eligibility before approving a listing.</p><div id="leads"></div></section>
+<section class="panel"><h2>Orders and commission ledger</h2><div class="warn">A paid-order commission is a gross recorded application fee, not guaranteed net profit or immediately withdrawable cash. Refunds, disputes, Stripe fees, taxes and transfer reversals require separate review. Public tenders and procurement opportunities are not automatically commissionable.</div><div class="scroll"><table><thead><tr><th>Order</th><th>Status</th><th>Qty</th><th>Merchandise</th><th>Freight</th><th>Gross commission</th><th>Total</th><th>Date</th></tr></thead><tbody id="orders"></tbody></table></div></section>
+</section>
+</main>
+<script>
+const API_BASE='';
+let adminToken='';
+const $=id=>document.getElementById(id);
+const money=c=>Number(c||0)/100 .toLocaleString;
+function usd(c){return (Number(c||0)/100).toLocaleString('en-US',{style:'currency',currency:'USD'})}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(path,options={}){if(!API_BASE)throw new Error('The shared API has not been deployed. Complete the Cloudflare setup first.');const r=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken,...(options.headers||{})}});const data=await r.json();if(!r.ok)throw new Error(data.error||'Request failed ('+r.status+')');return data}
+function renderLeads(items){$('leads').innerHTML=items.length?items.map(x=>'<article class="card"><span class="tag">'+esc(x.kind)+'</span> <b>'+esc(x.product)+'</b><p>'+esc(x.company)+' · '+esc(x.quantity)+' '+esc(x.unit)+' · '+esc(x.location)+'</p><p class="meta">'+esc(x.details||'No details')+'</p><p class="meta">Business contact: '+esc(x.contact_email)+' · Submitted: '+esc(x.created_at)+'</p><div class="actions"><button class="btn" data-review="active" data-id="'+esc(x.id)+'">Approve listing</button><button class="btn danger" data-review="rejected" data-id="'+esc(x.id)+'">Reject</button></div></article>').join(''):'<p class="muted">No leads are waiting for review.</p>'}
+function renderOrders(items){const paid=items.filter(x=>x.status==='paid').reduce((n,x)=>n+Number(x.commission_cents||0),0);const pending=items.filter(x=>x.status==='pending').reduce((n,x)=>n+Number(x.commission_cents||0),0);$('earned').textContent=usd(paid);$('pending').textContent=usd(pending);$('orders').innerHTML=items.length?items.map(x=>'<tr><td><code>'+esc(x.id)+'</code></td><td>'+esc(x.status)+'</td><td>'+esc(x.quantity)+'</td><td>'+usd(x.subtotal_cents)+'</td><td>'+usd(x.freight_cents)+'</td><td>'+usd(x.commission_cents)+'</td><td>'+usd(x.total_cents)+'</td><td>'+esc(x.created_at)+'</td></tr>').join(''):'<tr><td colspan="8">No orders recorded yet.</td></tr>'}
+async function load(){adminToken=$('token').value.trim();if(!adminToken){$('status').textContent='Enter the private admin token.';return} $('status').textContent='Loading…';try{const [leads,orders]=await Promise.all([api('/api/admin/pending'),api('/api/admin/orders')]);renderLeads(leads.listings||[]);renderOrders(orders.orders||[]);$('leadCount').textContent=(leads.listings||[]).length;$('dashboard').classList.remove('hidden');$('status').textContent='Pipeline loaded. The token is held in page memory only.'}catch(e){$('dashboard').classList.add('hidden');$('status').textContent=e.message;$('status').className='error'}}
+$('load').addEventListener('click',load);
+$('leads').addEventListener('click',async e=>{const b=e.target.closest('[data-review]');if(!b)return;if(!confirm('Set this listing to '+b.dataset.review+'?'))return;try{await api('/api/admin/review',{method:'POST',body:JSON.stringify({id:b.dataset.id,status:b.dataset.review})});await load()}catch(err){alert(err.message)}});
+$('token').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+</script></body></html>
