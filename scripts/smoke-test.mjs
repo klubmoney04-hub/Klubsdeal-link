@@ -4,12 +4,20 @@ import vm from "node:vm";
 import worker from "../backend/worker.js";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const adminHtml = await readFile(new URL("../admin.html", import.meta.url), "utf8");
 const workerSource = await readFile(new URL("../backend/worker.js", import.meta.url), "utf8");
 const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 assert.ok(inlineScripts.length, "index.html must contain its application script");
 for (const [, source] of inlineScripts) new vm.Script(source, { filename: "index.inline.js" });
 assert.match(html, /id="buyerForm"/, "buyer intake form exists");
 assert.match(html, /id="sellerForm"/, "supplier intake form exists");
+assert.match(html, /data-share=/, "live listings can expose copyable deal links");
+assert.match(html, /listing=/, "listing links support direct listing views");
+assert.match(adminHtml, /\/api\/admin\/pending/, "owner dashboard reads pending leads");
+assert.match(adminHtml, /\/api\/admin\/orders/, "owner dashboard reads commission ledger");
+assert.match(adminHtml, /not saved/, "owner token is not persisted");
+const adminScripts = [...adminHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+for (const [, source] of adminScripts) new vm.Script(source, { filename: "admin.inline.js" });
 assert.match(html, /const API_BASE='';/, "frontend stays in demo mode until a real API URL is configured");
 
 const sample = {
