@@ -31,7 +31,6 @@
 const API_BASE='';
 let adminToken='';
 const $=id=>document.getElementById(id);
-const money=c=>Number(c||0)/100 .toLocaleString;
 function usd(c){return (Number(c||0)/100).toLocaleString('en-US',{style:'currency',currency:'USD'})}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(path,options={}){if(!API_BASE)throw new Error('The shared API has not been deployed. Complete the Cloudflare setup first.');const r=await fetch(API_BASE+path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken,...(options.headers||{})}});const data=await r.json();if(!r.ok)throw new Error(data.error||'Request failed ('+r.status+')');return data}
