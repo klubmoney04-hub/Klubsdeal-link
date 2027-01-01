@@ -62,6 +62,9 @@ The API accepts buyer and supplier submissions at `POST /api/listings`. Public a
 
 ## Stripe Connect test checkout
 
+Global buyer and supplier listing locations are accepted, but the current Express onboarding code creates US connected accounts only. Treat DealLink as global lead intake, not global payout infrastructure, until country eligibility, cross-border capabilities, local compliance and payout support are implemented and tested.
+
+
 - Seller onboarding: `POST /api/connect/onboard`; sellers must affirmatively accept the 15% commission terms before Stripe Express onboarding.
 - Seller status: `GET /api/connect/status?seller_id=...`.
 - Create a test buyer checkout: `POST /api/checkout/create` with `listingId`, `quantity`, and optional `buyerEmail`.
